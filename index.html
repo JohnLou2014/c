@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多功能计算器 | Multi-function Calculator</title>
+    <link rel="icon" href="https://static2.xesimg.com/programme/python_assets/04589351ea03e8003e048abe1caa7c95.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Google字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        accent: '#F59E0B',
+                        dark: '#1E293B',
+                        light: '#F8FAFC',
+                        calc: '#6B7280'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                        roboto: ['Roboto', 'system-ui', 'sans-serif'],
+                        notosans: ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+                        opensans: ['"Open Sans"', 'system-ui', 'sans-serif']
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            }
+            .btn-hover {
+                @apply transition-all duration-300 hover:shadow-lg transform hover:-translate-y-0.5;
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200;
+            }
+            .language-btn {
+                @apply p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200;
+            }
+            .font-btn {
+                @apply p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors duration-200 text-sm;
+            }
+            .mode-btn {
+                @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+            }
+            .calc-btn {
+                @apply flex items-center justify-center p-4 rounded-lg font-semibold text-lg transition-all duration-200 hover:shadow-md;
+            }
+            .number-input-container {
+                @apply flex items-center gap-2 mb-3;
+            }
+            .remove-btn {
+                @apply text-red-500 hover:text-red-700 p-2 transition-colors duration-200 opacity-70 hover:opacity-100;
+            }
+            .history-item {
+                @apply p-3 border-b border-gray-100 hover:bg-gray-50 transition-colors duration-200;
+            }
+            .history-item:last-child {
+                @apply border-b-0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-light to-blue-50 min-h-screen font-inter text-dark transition-all duration-300">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 语言切换、字体切换和模式切换按钮 -->
+        <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+            <div>
+                <button id="gcdLcmModeBtn" class="mode-btn bg-primary text-white">
+                    <i class="fa fa-calculator mr-2"></i><span data-i18n="gcdLcmMode">最大公因数和最小公倍数模式</span>
+                </button>
+                <button id="normalModeBtn" class="mode-btn bg-gray-200 text-gray-700 hover:bg-gray-300">
+                    <i class="fa fa-calculator mr-2"></i><span data-i18n="normalMode">正常计算模式</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- 字体切换按钮 -->
+                <div class="mr-2">
+                    <span class="text-sm text-gray-600 mr-1" data-i18n="font">字体:</span>
+                    <button id="interFontBtn" class="font-btn bg-primary/10 font-inter" data-font="inter">Inter</button>
+                    <button id="robotoFontBtn" class="font-btn font-roboto" data-font="roboto">Roboto</button>
+                    <button id="notoSansFontBtn" class="font-btn font-notosans" data-font="notosans">Noto</button>
+                    <button id="openSansFontBtn" class="font-btn font-opensans" data-font="opensans">Open</button>
+                </div>
+                <!-- 语言切换按钮 -->
+                <div>
+                    <button id="zhBtn" class="language-btn mr-2 active bg-primary/10">
+                        <i class="fa fa-language"></i> 中文
+                    </button>
+                    <button id="enBtn" class="language-btn">
+                        <i class="fa fa-language"></i> English
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页面标题 -->
+        <header class="text-center mb-10 mt-6">
+            <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-dark mb-3 tracking-tight" data-i18n="title">计算器</h1>
+            <p class="text-gray-600 max-w-2xl mx-auto text-lg" data-i18n="subtitle">
+                输入多个数字，计算它们的最大公因数（GCD）和最小公倍数（LCM）
+            </p>
+        </header>
+        
+        <!-- 计算器主体和历史记录区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+            <!-- 计算器主体 -->
+            <main class="lg:col-span-2 bg-white rounded-2xl card-shadow p-6 md:p-8 transform transition-all duration-500 hover:shadow-xl">
+                <!-- 最大公因数和最小公倍数模式内容 -->
+                <div id="gcdLcmContent">
+                    <!-- 数字数量选择 -->
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-medium mb-3 text-lg" data-i18n="numberCountLabel">
+                            请选择数字数量
+                        </label>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="2">2</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="3">3</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="4">4</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="5">5</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="6">6</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="7">7</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="8">8</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="9">9</button>
+                            <button class="number-count-btn px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors" data-count="10">10</button>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-2 italic" data-i18n="inputHint">
+                            提示：请选择2-10个数字进行计算
+                        </p>
+                    </div>
+                    
+                    <!-- 动态输入区域 -->
+                    <div id="dynamicInputs" class="mb-8 hidden">
+                        <label class="block text-gray-700 font-medium mb-3 text-lg" data-i18n="inputLabel">
+                            请输入数字
+                        </label>
+                        <div id="numberInputsContainer">
+                            <!-- 动态生成的输入框将在这里显示 -->
+                        </div>
+                        
+                        <div class="flex justify-between mt-4">
+                            <button id="addNumberBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium btn-hover flex items-center">
+                                <i class="fa fa-plus mr-2"></i>
+                                <span data-i18n="addNumber">添加数字</span>
+                            </button>
+                            <button id="clearGcdLcmBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium btn-hover flex items-center">
+                                <i class="fa fa-refresh mr-2"></i>
+                                <span data-i18n="clearBtn">清除</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 按钮区域 -->
+                    <div class="flex flex-wrap gap-4 mb-8 justify-center" id="calculateButtons">
+                        <button id="gcdBtn" class="bg-primary hover:bg-primary/90 text-white px-8 py-4 rounded-lg font-semibold text-lg btn-hover flex-1 md:flex-none min-w-[140px] flex items-center justify-center">
+                            <i class="fa fa-arrow-down mr-2"></i>
+                            <span data-i18n="gcdBtn">最大公因数</span>
+                        </button>
+                        <button id="lcmBtn" class="bg-secondary hover:bg-secondary/90 text-white px-8 py-4 rounded-lg font-semibold text-lg btn-hover flex-1 md:flex-none min-w-[140px] flex items-center justify-center">
+                            <i class="fa fa-arrow-up mr-2"></i>
+                            <span data-i18n="lcmBtn">最小公倍数</span>
+                        </button>
+                        <button id="bothBtn" class="bg-accent hover:bg-accent/90 text-white px-8 py-4 rounded-lg font-semibold text-lg btn-hover flex-1 md:flex-none min-w-[140px] flex items-center justify-center">
+                            <i class="fa fa-exchange mr-2"></i>
+                            <span data-i18n="bothBtn">两者都算</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 计算模式内容 -->
+                <div id="normalContent" class="hidden">
+                    <!-- 计算器显示屏 -->
+                    <div class="mb-6">
+                        <input type="text" id="calcDisplay" readonly="" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-lg text-right text-xl md:text-2xl font-medium input-focus" placeholder="0">
+                    </div>
+                    
+                    <!-- 计算器按钮 -->
+                    <div class="grid grid-cols-4 gap-3">
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="7">7</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="8">8</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="9">9</button>
+                        <button class="calc-btn bg-red-100 hover:bg-red-200 text-red-600" data-calc="/">÷</button>
+                        
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="4">4</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="5">5</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="6">6</button>
+                        <button class="calc-btn bg-red-100 hover:bg-red-200 text-red-600" data-calc="*">×</button>
+                        
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="1">1</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="2">2</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="3">3</button>
+                        <button class="calc-btn bg-red-100 hover:bg-red-200 text-red-600" data-calc="-">-</button>
+                        
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc="0">0</button>
+                        <button class="calc-btn bg-gray-100 hover:bg-gray-200" data-calc=".">.</button>
+                        <button class="calc-btn bg-yellow-100 hover:bg-yellow-200 text-yellow-700" id="calcClear">C</button>
+                        <button class="calc-btn bg-red-100 hover:bg-red-200 text-red-600" data-calc="+">+</button>
+                        
+                        <button class="calc-btn bg-green-100 hover:bg-green-200 text-green-700 col-span-4" id="calcEquals">=</button>
+                    </div>
+                </div>
+                
+                <!-- 结果区域 -->
+                <div id="resultArea" class="hidden">
+                    <div class="border-t border-gray-200 pt-6">
+                        <h2 class="text-xl font-semibold mb-4 text-gray-800" data-i18n="resultTitle">计算结果</h2>
+                        
+                        <div id="inputNumbers" class="bg-gray-50 p-3 rounded-lg mb-4 text-gray-700 italic"></div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div id="gcdResult" class="hidden">
+                                <div class="bg-blue-50 border border-blue-100 rounded-xl p-5">
+                                    <h3 class="text-lg font-medium text-primary mb-2 flex items-center">
+                                        <i class="fa fa-arrow-down mr-2"></i>
+                                        <span data-i18n="gcdTitle">最大公因数 (GCD)</span>
+                                    </h3>
+                                    <div class="text-3xl font-bold text-dark" id="gcdValue">-</div>
+                                    <div class="mt-3 text-sm text-gray-600" id="gcdExplanation"></div>
+                                </div>
+                            </div>
+                            
+                            <div id="lcmResult" class="hidden">
+                                <div class="bg-green-50 border border-green-100 rounded-xl p-5">
+                                    <h3 class="text-lg font-medium text-secondary mb-2 flex items-center">
+                                        <i class="fa fa-arrow-up mr-2"></i>
+                                        <span data-i18n="lcmTitle">最小公倍数 (LCM)</span>
+                                    </h3>
+                                    <div class="text-3xl font-bold text-dark" id="lcmValue">-</div>
+                                    <div class="mt-3 text-sm text-gray-600" id="lcmExplanation"></div>
+                                </div>
+                            </div>
+                            
+                            <div id="normalResult" class="hidden col-span-1 md:col-span-2">
+                                <div class="bg-purple-50 border border-purple-100 rounded-xl p-5">
+                                    <h3 class="text-lg font-medium text-purple-600 mb-2 flex items-center">
+                                        <i class="fa fa-calculator mr-2"></i>
+                                        <span data-i18n="calculationResult">计算结果</span>
+                                    </h3>
+                                    <div class="text-3xl font-bold text-dark" id="normalValue">-</div>
+                                    <div class="mt-3 text-sm text-gray-600" id="normalExplanation"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 错误提示 -->
+                <div id="errorMessage" class="hidden bg-red-50 border border-red-200 rounded-lg p-4 text-red-600 mt-4">
+                    <i class="fa fa-exclamation-circle mr-2"></i>
+                    <span id="errorText"></span>
+                </div>
+            </main>
+            
+            <!-- 历史记录区域 -->
+            <div class="lg:col-span-1 bg-white rounded-2xl card-shadow p-6 md:p-8 transform transition-all duration-500 hover:shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-dark" data-i18n="historyTitle">计算历史</h2>
+                    <button id="clearHistoryBtn" class="text-sm text-gray-500 hover:text-red-500 transition-colors duration-200 flex items-center">
+                        <i class="fa fa-trash-o mr-1"></i>
+                        <span data-i18n="clearHistory">清空历史</span>
+                    </button>
+                </div>
+                
+                <div id="historyContainer" class="max-h-[600px] overflow-y-auto pr-2">
+                    <div id="emptyHistory" class="text-center py-10 text-gray-400">
+                        <i class="fa fa-history text-4xl mb-3 opacity-30"></i>
+                        <p data-i18n="noHistory">暂无计算历史</p>
+                    </div>
+                    <!-- 历史记录将动态添加到这里 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 说明部分 -->
+        <section class="bg-white rounded-2xl card-shadow p-6 md:p-8 mb-10">
+            <h2 class="text-xl font-bold mb-4 text-dark" data-i18n="explanationTitle">什么是最大公因数和最小公倍数？</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-primary mb-2" data-i18n="gcdExplanationTitle">最大公因数 (GCD)</h3>
+                    <p class="text-gray-700" data-i18n="gcdExplanationContent">
+                        最大公因数是指能够同时整除多个数的最大正整数。例如，12和18的公因数有1、2、3、6，其中最大的是6，所以12和18的最大公因数是6。
+                    </p>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold text-secondary mb-2" data-i18n="lcmExplanationTitle">最小公倍数 (LCM)</h3>
+                    <p class="text-gray-700" data-i18n="lcmExplanationContent">
+                        最小公倍数是指多个数公有的倍数中最小的那个数。例如，4和6的公倍数有12、24、36等，其中最小的是12，所以4和6的最小公倍数是12。
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 页脚 -->
+        <footer class="text-center text-gray-500 text-sm py-6">
+            <p data-i18n="footer">多功能计算器 © 2025 | 楼书恩编程工作室 |一个简单实用的数学工具</p>
+        </footer>
+    </div>
+
+    <script>
+        // 国际化文本数据
+        const i18n = {
+            zh: {
+                title: "最大公因数和最小公倍数计算器",
+                subtitle: "输入多个数字，计算它们的最大公因数（GCD）和最小公倍数（LCM）",
+                inputLabel: "请输入数字",
+                numberCountLabel: "请选择数字数量",
+                inputPlaceholder: "请输入正整数",
+                inputHint: "提示：请选择2-10个数字进行计算",
+                clearBtn: "清除",
+                addNumber: "添加数字",
+                gcdBtn: "最大公因数",
+                lcmBtn: "最小公倍数",
+                bothBtn: "两者都算",
+                resultTitle: "计算结果",
+                gcdTitle: "最大公因数 (GCD)",
+                lcmTitle: "最小公倍数 (LCM)",
+                explanationTitle: "什么是最大公因数和最小公倍数？",
+                gcdExplanationTitle: "最大公因数 (GCD)",
+                gcdExplanationContent: "最大公因数是指能够同时整除多个数的最大正整数。例如，12和18的公因数有1、2、3、6，其中最大的是6，所以12和18的最大公因数是6。",
+                lcmExplanationTitle: "最小公倍数 (LCM)",
+                lcmExplanationContent: "最小公倍数是指多个数公有的倍数中最小的那个数。例如，4和6的公倍数有12、24、36等，其中最小的是12，所以4和6的最小公倍数是12。",
+                footer: "多功能计算器 © 2025 | 楼书恩编程工作室 |一个简单实用的数学工具",
+                inputNumbersPrefix: "输入的数字: ",
+                errors: {
+                    invalidNumber: '"%s" 不是有效的正整数',
+                    minNumbers: "请至少输入两个数字",
+                    maxNumbers: "最多支持10个数字",
+                    emptyNumber: "数字不能为空",
+                    divisionByZero: "错误：不能除以零",
+                    invalidExpression: "错误：无效的表达式",
+                    calculationError: "计算错误，请检查输入"
+                },
+                explanations: {
+                    gcdTwo: "%d和%d的最大公因数是%d",
+                    gcdMultiple: "%s的最大公因数是%d",
+                    lcmTwo: "%d和%d的最小公倍数是%d",
+                    lcmMultiple: "%s的最小公倍数是%d",
+                    calculation: "%s = %s"
+                },
+                gcdLcmMode: "最大公因数和最小公倍数模式",
+                normalMode: "正常计算模式",
+                calculationResult: "计算结果",
+                font: "字体",
+                historyTitle: "计算历史",
+                clearHistory: "清空历史",
+                noHistory: "暂无计算历史",
+                historyTimeFormat: "yyyy年mm月dd日 HH:MM:SS"
+            },
+            en: {
+                title: "GCD/LCM Calculator",
+                subtitle: "Enter multiple numbers to calculate their Greatest Common Divisor (GCD) and Least Common Multiple (LCM)",
+                inputLabel: "Enter numbers",
+                numberCountLabel: "Please select number count",
+                inputPlaceholder: "Enter positive integer",
+                inputHint: "Note: Please select 2-10 numbers for calculation",
+                clearBtn: "Clear",
+                addNumber: "Add number",
+                gcdBtn: "GCD",
+                lcmBtn: "LCM",
+                bothBtn: "Calculate Both",
+                resultTitle: "Calculation Results",
+                gcdTitle: "Greatest Common Divisor (GCD)",
+                lcmTitle: "Least Common Multiple (LCM)",
+                explanationTitle: "What are GCD and LCM?",
+                gcdExplanationTitle: "Greatest Common Divisor (GCD)",
+                gcdExplanationContent: "The GCD of a set of numbers is the largest positive integer that divides each of them without leaving a remainder. For example, the common divisors of 12 and 18 are 1, 2, 3, and 6, with 6 being the largest, so the GCD of 12 and 18 is 6.",
+                lcmExplanationTitle: "Least Common Multiple (LCM)",
+                lcmExplanationContent: "The LCM of a set of numbers is the smallest positive integer that is a multiple of each of them. For example, common multiples of 4 and 6 include 12, 24, 36, etc., with 12 being the smallest, so the LCM of 4 and 6 is 12.",
+                footer: "Multi-function Calculator © 2025 | by John Lou Programming Workshop  |A simple and useful math tool",
+                inputNumbersPrefix: "Input numbers: ",
+                errors: {
+                    invalidNumber: '"%s" is not a valid positive integer',
+                    minNumbers: "Please enter at least two numbers",
+                    maxNumbers: "Maximum 10 numbers supported",
+                    emptyNumber: "Number cannot be empty",
+                    divisionByZero: "Error: Cannot divide by zero",
+                    invalidExpression: "Error: Invalid expression",
+                    calculationError: "Calculation error, please check input"
+                },
+                explanations: {
+                    gcdTwo: "The GCD of %d and %d is %d",
+                    gcdMultiple: "The GCD of %s is %d",
+                    lcmTwo: "The LCM of %d and %d is %d",
+                    lcmMultiple: "The LCM of %s is %d",
+                    calculation: "%s = %s"
+                },
+                gcdLcmMode: "GCD/LCM Mode",
+                normalMode: "Normal Calculation Mode",
+                calculationResult: "Calculation Result",
+                font: "Font",
+                historyTitle: "Calculation History",
+                clearHistory: "Clear History",
+                noHistory: "No calculation history",
+                historyTimeFormat: "MM/dd/yyyy HH:MM:SS"
+            }
+        };
+        
+        // 当前语言、模式和字体
+        let currentLang = 'zh';
+        let currentMode = 'gcdLcm'; // 'gcdLcm' 或 'normal'
+        let currentFont = 'inter'; // 'inter', 'roboto', 'notosans', 'opensans'
+        let currentNumberCount = 0;
+        let calculationHistory = JSON.parse(localStorage.getItem('calculationHistory')) || [];
+        
+        // 切换语言
+        function switchLanguage(lang) {
+            if (lang === currentLang) return;
+            
+            currentLang = lang;
+            const elements = document.querySelectorAll('[data-i18n]');
+            
+            // 更新文本内容
+            elements.forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (i18n[lang][key]) {
+                    element.textContent = i18n[lang][key];
+                }
+            });
+            
+            // 更新动态输入框的占位符
+            document.querySelectorAll('.dynamic-number-input').forEach(input => {
+                input.placeholder = i18n[lang].inputPlaceholder;
+            });
+            
+            // 更新语言按钮状态
+            document.getElementById('zhBtn').classList.toggle('bg-primary/10', lang === 'zh');
+            document.getElementById('enBtn').classList.toggle('bg-primary/10', lang === 'en');
+            
+            // 更新历史记录显示
+            renderHistory();
+            // 如果有结果，重新生成解释文本
+            updateResultTexts();
+        }
+        
+        // 切换模式
+        function switchMode(mode) {
+            if (mode === currentMode) return;
+            
+            currentMode = mode;
+            
+            // 显示/隐藏对应模式的内容
+            document.getElementById('gcdLcmContent').classList.toggle('hidden', mode === 'normal');
+            document.getElementById('normalContent').classList.toggle('hidden', mode === 'gcdLcm');
+            
+            // 更新模式按钮状态
+            document.getElementById('gcdLcmModeBtn').classList.toggle('bg-primary', mode === 'gcdLcm');
+            document.getElementById('gcdLcmModeBtn').classList.toggle('text-white', mode === 'gcdLcm');
+            document.getElementById('gcdLcmModeBtn').classList.toggle('bg-gray-200', mode === 'normal');
+            document.getElementById('gcdLcmModeBtn').classList.toggle('text-gray-700', mode === 'normal');
+            
+            document.getElementById('normalModeBtn').classList.toggle('bg-primary', mode === 'normal');
+            document.getElementById('normalModeBtn').classList.toggle('text-white', mode === 'normal');
+            document.getElementById('normalModeBtn').classList.toggle('bg-gray-200', mode === 'gcdLcm');
+            document.getElementById('normalModeBtn').classList.toggle('text-gray-700', mode === 'gcdLcm');
+            
+            // 更新标题和副标题
+            if (mode === 'gcdLcm') {
+                document.querySelector('h1[data-i18n="title"]').textContent = i18n[currentLang].title;
+                document.querySelector('p[data-i18n="subtitle"]').textContent = i18n[currentLang].subtitle;
+            } else {
+                document.querySelector('h1[data-i18n="title"]').textContent = currentLang === 'zh' ? '计算器' : 'Calculator';
+                document.querySelector('p[data-i18n="subtitle"]').textContent = currentLang === 'zh' ? '进行基本的算术运算（加、减、乘、除）' : 'Perform basic arithmetic operations (addition, subtraction, multiplication, division)';
+            }
+            
+            // 隐藏结果区域
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('errorMessage').classList.add('hidden');
+        }
+        
+        // 切换字体
+        function switchFont(font) {
+            if (font === currentFont) return;
+            
+            // 移除当前字体类
+            document.body.classList.remove(`font-${currentFont}`);
+            
+            // 添加新字体类
+            currentFont = font;
+            document.body.classList.add(`font-${currentFont}`);
+            
+            // 更新字体按钮状态
+            document.querySelectorAll('.font-btn').forEach(btn => {
+                btn.classList.remove('bg-primary/10');
+            });
+            document.getElementById(`${font}FontBtn`).classList.add('bg-primary/10');
+        }
+        
+        // 更新结果文本（用于语言切换时）
+        function updateResultTexts() {
+            if (!document.getElementById('resultArea').classList.contains('hidden')) {
+                if (currentMode === 'gcdLcm') {
+                    const numbersText = document.getElementById('inputNumbers').textContent;
+                    const numbers = numbersText.replace(i18n[currentLang]['inputNumbersPrefix'], '').split(', ').map(Number);
+                    
+                    if (!document.getElementById('gcdResult').classList.contains('hidden')) {
+                        const gcdValue = parseInt(document.getElementById('gcdValue').textContent);
+                        document.getElementById('gcdExplanation').textContent = generateGCDExplanation(numbers, gcdValue);
+                    }
+                    
+                    if (!document.getElementById('lcmResult').classList.contains('hidden')) {
+                        const lcmValue = parseInt(document.getElementById('lcmValue').textContent);
+                        document.getElementById('lcmExplanation').textContent = generateLCMExplanation(numbers, lcmValue);
+                    }
+                } else if (currentMode === 'normal') {
+                    const expression = document.getElementById('inputNumbers').textContent.replace(i18n[currentLang]['inputNumbersPrefix'], '');
+                    const result = document.getElementById('normalValue').textContent;
+                    document.getElementById('normalExplanation').textContent = i18n[currentLang].explanations.calculation.replace('%s', expression).replace('%s', result);
+                }
+                
+                document.getElementById('inputNumbers').textContent = `${i18n[currentLang].inputNumbersPrefix}${
+                    document.getElementById('inputNumbers').textContent.replace(i18n[ currentLang === 'zh' ? 'en' : 'zh' ]['inputNumbersPrefix'], '')
+                }`;
+            }
+        }
+        
+        // 创建指定数量的输入框
+        function createNumberInputs(count) {
+            if (count < 2 || count > 10) return;
+            
+            currentNumberCount = count;
+            const container = document.getElementById('numberInputsContainer');
+            container.innerHTML = '';
+            
+            // 显示输入区域和计算按钮
+            document.getElementById('dynamicInputs').classList.remove('hidden');
+            document.getElementById('calculateButtons').classList.remove('hidden');
+            
+            // 创建输入框
+            for (let i = 1; i <= count; i++) {
+                const inputContainer = document.createElement('div');
+                inputContainer.className = 'number-input-container';
+                inputContainer.dataset.index = i;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'dynamic-number-input flex-1 px-4 py-2 border border-gray-300 rounded-lg input-focus';
+                input.placeholder = i18n[currentLang].inputPlaceholder;
+                input.dataset.index = i;
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'remove-btn';
+                removeBtn.innerHTML = '<i class="fa fa-times"></i>';
+                removeBtn.dataset.index = i;
+                
+                // 只有当数量大于2时才允许删除
+                removeBtn.style.display = count > 2 ? 'block' : 'none';
+                
+                // 删除按钮事件
+                removeBtn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    removeNumberInput(index);
+                });
+                
+                inputContainer.appendChild(input);
+                inputContainer.appendChild(removeBtn);
+                container.appendChild(inputContainer);
+            }
+            
+            // 聚焦第一个输入框
+            container.querySelector('input').focus();
+        }
+        
+        // 移除指定索引的输入框
+        function removeNumberInput(index) {
+            if (currentNumberCount <= 2) return; // 至少保留2个输入框
+            
+            // 移除DOM元素
+            const container = document.getElementById('numberInputsContainer');
+            const inputContainers = container.querySelectorAll('.number-input-container');
+            inputContainers[index - 1].remove();
+            
+            currentNumberCount--;
+            
+            // 更新剩余输入框的索引和删除按钮状态
+            const remainingContainers = container.querySelectorAll('.number-input-container');
+            remainingContainers.forEach((container, i) => {
+                const newIndex = i + 1;
+                container.dataset.index = newIndex;
+                container.querySelector('input').dataset.index = newIndex;
+                
+                const removeBtn = container.querySelector('.remove-btn');
+                removeBtn.dataset.index = newIndex;
+                removeBtn.style.display = currentNumberCount > 2 ? 'block' : 'none';
+            });
+        }
+        
+        // 添加一个新的输入框
+        function addNumberInput() {
+            if (currentNumberCount >= 10) {
+                showError(i18n[currentLang].errors.maxNumbers);
+                return;
+            }
+            
+            currentNumberCount++;
+            const container = document.getElementById('numberInputsContainer');
+            
+            const inputContainer = document.createElement('div');
+            inputContainer.className = 'number-input-container';
+            inputContainer.dataset.index = currentNumberCount;
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'dynamic-number-input flex-1 px-4 py-2 border border-gray-300 rounded-lg input-focus';
+            input.placeholder = i18n[currentLang].inputPlaceholder;
+            input.dataset.index = currentNumberCount;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'remove-btn';
+            removeBtn.innerHTML = '<i class="fa fa-times"></i>';
+            removeBtn.dataset.index = currentNumberCount;
+            
+            // 只有当数量大于2时才允许删除
+            removeBtn.style.display = currentNumberCount > 2 ? 'block' : 'none';
+            
+            // 删除按钮事件
+            removeBtn.addEventListener('click', function() {
+                const index = parseInt(this.dataset.index);
+                removeNumberInput(index);
+            });
+            
+            inputContainer.appendChild(input);
+            inputContainer.appendChild(removeBtn);
+            container.appendChild(inputContainer);
+            
+            // 聚焦新输入框
+            input.focus();
+            
+            // 更新所有删除按钮的显示状态
+            const removeBtns = container.querySelectorAll('.remove-btn');
+            removeBtns.forEach(btn => {
+                btn.style.display = currentNumberCount > 2 ? 'block' : 'none';
+            });
+        }
+        
+        // 获取并验证所有输入的数字
+        function getNumbersFromInputs() {
+            const inputs = document.querySelectorAll('.dynamic-number-input');
+            const numbers = [];
+            
+            for (const input of inputs) {
+                const value = input.value.trim();
+                
+                // 检查是否为空
+                if (value === '') {
+                    throw new Error(i18n[currentLang].errors.emptyNumber);
+                }
+                
+                // 检查是否为有效正整数
+                const num = parseInt(value, 10);
+                if (isNaN(num) || num <= 0) {
+                    throw new Error(i18n[currentLang].errors.invalidNumber.replace('%s', value));
+                }
+                
+                numbers.push(num);
+            }
+            
+            return numbers;
+        }
+        
+        // 公因/倍数计算相关函数
+        function gcd(a, b) {
+            while (b !== 0) {
+                let temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return a;
+        }
+        
+        function gcdOfNumbers(numbers) {
+            return numbers.reduce((acc, current) => gcd(acc, current), numbers[0]);
+        }
+        
+        function lcm(a, b) {
+            return (a * b) / gcd(a, b);
+        }
+        
+        function lcmOfNumbers(numbers) {
+            return numbers.reduce((acc, current) => lcm(acc, current), numbers[0]);
+        }
+        
+        function generateGCDExplanation(numbers, result) {
+            if (numbers.length === 2) {
+                return i18n[currentLang].explanations.gcdTwo.replace('%d', numbers[0]).replace('%d', numbers[1]).replace('%d', result);
+            } else {
+                return i18n[currentLang].explanations.gcdMultiple.replace('%s', numbers.join(currentLang === 'zh' ? '、' : ', ')).replace('%d', result);
+            }
+        }
+        
+        function generateLCMExplanation(numbers, result) {
+            if (numbers.length === 2) {
+                return i18n[currentLang].explanations.lcmTwo.replace('%d', numbers[0]).replace('%d', numbers[1]).replace('%d', result);
+            } else {
+                return i18n[currentLang].explanations.lcmMultiple.replace('%s', numbers.join(currentLang === 'zh' ? '、' : ', ')).replace('%d', result);
+            }
+        }
+        
+        // 格式化日期时间
+        function formatDateTime(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            
+            if (currentLang === 'zh') {
+                return `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`;
+            } else {
+                return `${month}/${day}/${year} ${hours}:${minutes}:${seconds}`;
+            }
+        }
+        
+        // 添加到历史记录
+        function addToHistory(item) {
+            // 添加时间戳
+            item.timestamp = new Date().toISOString();
+            // 添加到历史记录数组的开头
+            calculationHistory.unshift(item);
+            // 限制历史记录数量为50条
+            if (calculationHistory.length > 50) {
+                calculationHistory.pop();
+            }
+            // 保存到localStorage
+            localStorage.setItem('calculationHistory', JSON.stringify(calculationHistory));
+            // 更新历史记录显示
+            renderHistory();
+        }
+        
+        // 渲染历史记录
+        function renderHistory() {
+            const container = document.getElementById('historyContainer');
+            const emptyHistory = document.getElementById('emptyHistory');
+            
+            // 清空容器（保留emptyHistory元素）
+            while (container.children.length > 1) {
+                container.removeChild(container.lastChild);
+            }
+            
+            // 检查是否有历史记录
+            if (calculationHistory.length === 0) {
+                emptyHistory.classList.remove('hidden');
+                return;
+            }
+            
+            // 隐藏空历史提示
+            emptyHistory.classList.add('hidden');
+            
+            // 添加历史记录项
+            calculationHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                
+                const date = new Date(item.timestamp);
+                const timeString = formatDateTime(date);
+                
+                let content = '';
+                if (item.type === 'gcd' || item.type === 'lcm' || item.type === 'both') {
+                    // GCD/LCM计算历史
+                    const numbers = item.numbers.join(currentLang === 'zh' ? '、' : ', ');
+                    
+                    if (item.type === 'gcd') {
+                        content = `
+                            <div class="text-sm text-gray-500 mb-1">${timeString} - ${i18n[currentLang].gcdTitle}</div>
+                            <div class="text-sm">${numbers}</div>
+                            <div class="font-medium">${i18n[currentLang].gcdTitle}: ${item.gcd}</div>
+                        `;
+                    } else if (item.type === 'lcm') {
+                        content = `
+                            <div class="text-sm text-gray-500 mb-1">${timeString} - ${i18n[currentLang].lcmTitle}</div>
+                            <div class="text-sm">${numbers}</div>
+                            <div class="font-medium">${i18n[currentLang].lcmTitle}: ${item.lcm}</div>
+                        `;
+                    } else { // both
+                        content = `
+                            <div class="text-sm text-gray-500 mb-1">${timeString} - ${i18n[currentLang].gcdTitle} & ${i18n[currentLang].lcmTitle}</div>
+                            <div class="text-sm">${numbers}</div>
+                            <div class="font-medium">${i18n[currentLang].gcdTitle}: ${item.gcd} | ${i18n[currentLang].lcmTitle}: ${item.lcm}</div>
+                        `;
+                    }
+                } else if (item.type === 'normal') {
+                    // 普通计算历史
+                    content = `
+                        <div class="text-sm text-gray-500 mb-1">${timeString} - ${i18n[currentLang].calculationResult}</div>
+                        <div class="text-sm">${item.expression}</div>
+                        <div class="font-medium">= ${item.result}</div>
+                    `;
+                }
+                
+                historyItem.innerHTML = content;
+                container.appendChild(historyItem);
+            });
+        }
+        
+        // 清空历史记录
+        function clearHistory() {
+            calculationHistory = [];
+            localStorage.removeItem('calculationHistory');
+            renderHistory();
+        }
+        
+        function displayGcdLcmResults(numbers, calculateGCD = true, calculateLCM = true) {
+            document.getElementById('errorMessage').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('inputNumbers').textContent = `${i18n[currentLang].inputNumbersPrefix}${numbers.join(', ')}`;
+            
+            // 隐藏计算结果
+            document.getElementById('normalResult').classList.add('hidden');
+            
+            let gcdResult = null;
+            let lcmResult = null;
+            
+            if (calculateGCD) {
+                gcdResult = gcdOfNumbers(numbers);
+                document.getElementById('gcdValue').textContent = gcdResult;
+                document.getElementById('gcdExplanation').textContent = generateGCDExplanation(numbers, gcdResult);
+                document.getElementById('gcdResult').classList.remove('hidden');
+                animateElement(document.getElementById('gcdResult'));
+            } else {
+                document.getElementById('gcdResult').classList.add('hidden');
+            }
+            
+            if (calculateLCM) {
+                lcmResult = lcmOfNumbers(numbers);
+                document.getElementById('lcmValue').textContent = lcmResult;
+                document.getElementById('lcmExplanation').textContent = generateLCMExplanation(numbers, lcmResult);
+                document.getElementById('lcmResult').classList.remove('hidden');
+                animateElement(document.getElementById('lcmResult'));
+            } else {
+                document.getElementById('lcmResult').classList.add('hidden');
+            }
+            
+            // 添加到历史记录
+            addToHistory({
+                type: calculateGCD && calculateLCM ? 'both' : calculateGCD ? 'gcd' : 'lcm',
+                numbers: numbers,
+                gcd: gcdResult,
+                lcm: lcmResult
+            });
+        }
+        
+        // 计算模式相关函数
+        function calculateExpression(expression) {
+            try {
+                // 简单的表达式验证
+                if (!/^[\d+\-*/.()]+$/.test(expression.replace(/\s/g, ''))) {
+                    throw new Error(i18n[currentLang].errors.invalidExpression);
+                }
+                
+                // 检查除以零的情况
+                if (/\/\s*0\b/.test(expression)) {
+                    throw new Error(i18n[currentLang].errors.divisionByZero);
+                }
+                
+                // 使用eval计算表达式
+                const result = eval(expression.replace('×', '*').replace('÷', '/'));
+                
+                // 处理无限大和NaN的情况
+                if (!isFinite(result) || isNaN(result)) {
+                    throw new Error(i18n[currentLang].errors.calculationError);
+                }
+                
+                // 格式化结果，移除不必要的小数位
+                return result % 1 === 0 ? result.toFixed(0) : result.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
+            } catch (error) {
+                if (error.message === i18n[currentLang].errors.divisionByZero || 
+                    error.message === i18n[currentLang].errors.invalidExpression) {
+                    throw error;
+                }
+                throw new Error(i18n[currentLang].errors.calculationError);
+            }
+        }
+        
+        function displayNormalResult(expression, result) {
+            document.getElementById('errorMessage').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('inputNumbers').textContent = `${i18n[currentLang].inputNumbersPrefix}${expression}`;
+            
+            // 隐藏公因/倍数结果
+            document.getElementById('gcdResult').classList.add('hidden');
+            document.getElementById('lcmResult').classList.add('hidden');
+            
+            document.getElementById('normalValue').textContent = result;
+            document.getElementById('normalExplanation').textContent = i18n[currentLang].explanations.calculation.replace('%s', expression).replace('%s', result);
+            document.getElementById('normalResult').classList.remove('hidden');
+            animateElement(document.getElementById('normalResult'));
+            
+            // 添加到历史记录
+            addToHistory({
+                type: 'normal',
+                expression: expression,
+                result: result
+            });
+        }
+        
+        // 通用函数
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+        
+        function animateElement(element) {
+            element.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                element.classList.remove('scale-95', 'opacity-0');
+                element.classList.add('scale-100', 'opacity-100', 'transition-all', 'duration-300');
+            }, 50);
+        }
+        
+        // 事件监听
+        document.addEventListener('DOMContentLoaded', () => {
+            // 获取DOM元素
+            const gcdBtn = document.getElementById('gcdBtn');
+            const lcmBtn = document.getElementById('lcmBtn');
+            const bothBtn = document.getElementById('bothBtn');
+            const clearGcdLcmBtn = document.getElementById('clearGcdLcmBtn');
+            const addNumberBtn = document.getElementById('addNumberBtn');
+            const zhBtn = document.getElementById('zhBtn');
+            const enBtn = document.getElementById('enBtn');
+            const gcdLcmModeBtn = document.getElementById('gcdLcmModeBtn');
+            const normalModeBtn = document.getElementById('normalModeBtn');
+            const calcDisplay = document.getElementById('calcDisplay');
+            const calcButtons = document.querySelectorAll('[data-calc]');
+            const calcClear = document.getElementById('calcClear');
+            const calcEquals = document.getElementById('calcEquals');
+            const numberCountBtns = document.querySelectorAll('.number-count-btn');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            
+            // 字体切换按钮
+            const fontButtons = {
+                inter: document.getElementById('interFontBtn'),
+                roboto: document.getElementById('robotoFontBtn'),
+                notosans: document.getElementById('notoSansFontBtn'),
+                opensans: document.getElementById('openSansFontBtn')
+            };
+            
+            // 初始化历史记录
+            renderHistory();
+            
+            // 语言切换
+            zhBtn.addEventListener('click', () => switchLanguage('zh'));
+            enBtn.addEventListener('click', () => switchLanguage('en'));
+            
+            // 模式切换
+            gcdLcmModeBtn.addEventListener('click', () => switchMode('gcdLcm'));
+            normalModeBtn.addEventListener('click', () => switchMode('normal'));
+            
+            // 字体切换
+            Object.keys(fontButtons).forEach(font => {
+                fontButtons[font].addEventListener('click', () => switchFont(font));
+            });
+            
+            // 清空历史记录
+            clearHistoryBtn.addEventListener('click', clearHistory);
+            
+            // 数字数量选择
+            numberCountBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const count = parseInt(this.dataset.count);
+                    
+                    // 更新按钮状态
+                    numberCountBtns.forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white', 'border-primary');
+                        b.classList.add('border-gray-300');
+                    });
+                    this.classList.add('bg-primary', 'text-white', 'border-primary');
+                    this.classList.remove('border-gray-300');
+                    
+                    // 创建输入框
+                    createNumberInputs(count);
+                    
+                    // 隐藏错误和结果
+                    document.getElementById('errorMessage').classList.add('hidden');
+                    document.getElementById('resultArea').classList.add('hidden');
+                });
+            });
+            
+            // 添加数字按钮
+            addNumberBtn.addEventListener('click', addNumberInput);
+            
+            // 最大公因数和最小公倍数模式计算按钮
+            gcdBtn.addEventListener('click', () => {
+                try {
+                    const numbers = getNumbersFromInputs();
+                    displayGcdLcmResults(numbers, true, false);
+                } catch (error) {
+                    showError(error.message);
+                }
+            });
+            
+            lcmBtn.addEventListener('click', () => {
+                try {
+                    const numbers = getNumbersFromInputs();
+                    displayGcdLcmResults(numbers, false, true);
+                } catch (error) {
+                    showError(error.message);
+                }
+            });
+            
+            bothBtn.addEventListener('click', () => {
+                try {
+                    const numbers = getNumbersFromInputs();
+                    displayGcdLcmResults(numbers, true, true);
+                } catch (error) {
+                    showError(error.message);
+                }
+            });
+            
+            // 清除按钮
+            clearGcdLcmBtn.addEventListener('click', () => {
+                // 清空输入框
+                document.querySelectorAll('.dynamic-number-input').forEach(input => {
+                    input.value = '';
+                });
+                
+                // 隐藏结果和错误
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('errorMessage').classList.add('hidden');
+                
+                // 聚焦第一个输入框
+                const firstInput = document.querySelector('.dynamic-number-input');
+                if (firstInput) firstInput.focus();
+            });
+            
+            // 计算模式按钮
+            calcButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const value = button.getAttribute('data-calc');
+                    
+                    // 避免连续输入运算符
+                    const operators = ['+', '-', '*', '/', '×', '÷'];
+                    if (operators.includes(value) && operators.some(op => calcDisplay.value.endsWith(op))) {
+                        calcDisplay.value = calcDisplay.value.slice(0, -1);
+                    }
+                    
+                    calcDisplay.value += value;
+                    // 滚动到输入框末尾
+                    calcDisplay.scrollLeft = calcDisplay.scrollWidth;
+                });
+            });
+            
+            // 计算模式清除按钮
+            calcClear.addEventListener('click', () => {
+                calcDisplay.value = '';
+                document.getElementById('resultArea').classList.add('hidden');
+                document.getElementById('errorMessage').classList.add('hidden');
+            });
+            
+            // 等于按钮
+            calcEquals.addEventListener('click', () => {
+                try {
+                    if (!calcDisplay.value.trim()) return;
+                    
+                    const expression = calcDisplay.value;
+                    const result = calculateExpression(expression);
+                    displayNormalResult(expression, result);
+                } catch (error) {
+                    showError(error.message);
+                }
+            });
+            
+            // 支持回车键计算（计算模式）
+            calcDisplay.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && currentMode === 'normal') {
+                    calcEquals.click();
+                    e.preventDefault();
+                }
+            });
+            
+            // 初始设置 - 默认选择2个数字和Inter字体
+            numberCountBtns[0].click();
+            switchFont('inter');
+        });
+    </script>
+    </body></html>
